@@ -85,7 +85,11 @@ async function runCapture(job) {
       };
 
       if (useV5(baseUrl, { apiVersion }, namespace)) {
-        const session = readRawDelta(transcriptPath, conversationId);
+        const session = readRawDelta(
+          transcriptPath,
+          conversationId,
+          `${baseUrl}\n${namespace}`,
+        );
         if (!session) return;
         const apiKey = await getAuthToken(cwd, projectConfig);
         writeState(conversationId, 'capture', {
