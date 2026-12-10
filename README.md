@@ -218,15 +218,11 @@ Automatic capture sends new conversation content to Supermemory. On the hosted A
 sends the lines Antigravity appended to the conversation log since the last save,
 exactly as written: your messages, the agent's replies, tool calls and results, and
 model reasoning. Supermemory keeps only your messages and the agent's replies as
-memory, with injected memory blocks stripped, anything inside `<private>…</private>`
-replaced with `[REDACTED]`, and common credential-shaped values (provider tokens,
-credential assignments, private keys, Bearer tokens and URL credentials) replaced with
-`[REDACTED:…]` markers. The log lines themselves are stored unredacted.
+memory, with injected memory blocks stripped.
 
 On a server using the legacy API, the plugin formats the conversation locally instead:
 your messages and the agent's replies, plus tool activity only for tools listed in
-`includeTools` (`signalExtraction` also applies only here), with the same stripping
-and redaction. Neither filter can detect every secret.
+`includeTools` (`signalExtraction` also applies only here).
 
 Credentials are stored in `~/.supermemory-antigravity/credentials.json` with `0600`
 permissions. Signing out revokes the refresh token; the connection stays listed under
