@@ -52,19 +52,21 @@ function renderAuthError(error) {
 </body></html>`;
 }
 
-function openUrl(url) {
+function openUrl(url, { exec = execFile, platform = process.platform } = {}) {
   const target = url.toString();
   if (!/^https?:\/\//i.test(target))
     throw new Error('Refusing to open non-http URL');
   const [command, args] =
-    process.platform === 'win32'
+    platform === 'win32'
       ? ['rundll32.exe', ['url.dll,FileProtocolHandler', target]]
-      : process.platform === 'darwin'
+      : platform === 'darwin'
         ? ['open', [target]]
         : ['xdg-open', [target]];
   return new Promise((resolve, reject) => {
     // A headless box has no opener; report that instead of crashing the hook.
-    const child = execFile(command, args, { windowsHide: true }, (error) =>
+    // Keep windowsHide false: rundll32 is a GUI subsystem binary and forwards
+    // SW_HIDE to ShellExecute, which launches a cold default browser invisibly.
+    const child = exec(command, args, { windowsHide: false }, (error) =>
       error ? reject(error) : resolve(),
     );
     child.on('error', reject);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -29,6 +30,7 @@ const transcript = require('../scripts/lib/transcript.js');
 const tools = require('../scripts/lib/tools.js');
 const containerTag = require('../scripts/lib/container-tag.js');
 const { redactSecrets, stripPrivate } = require('../scripts/lib/redact.js');
+const { openUrl } = require('../scripts/lib/auth.js');
 const { render } = require('../scripts/statusline.js');
 const sessionState = require('../scripts/lib/session-state.js');
 const { readRawDelta } = require('../scripts/lib/session.js');
@@ -1176,5 +1178,46 @@ describe('cli', () => {
     assert.equal(out.authenticated, false);
     assert.equal(out.keySource, null);
     assert.equal(out.namespace, containerTag.getNamespace(repo));
+  });
+});
+
+describe('auth openUrl', () => {
+  const fakeExec = (calls) => (command, args, options, callback) => {
+    calls.push({ command, args, options });
+    const child = new EventEmitter();
+    queueMicrotask(() => callback(null));
+    return child;
+  };
+
+  test('launches rundll32 without windowsHide on Windows', async () => {
+    const calls = [];
+    const target =
+      'https://api.supermemory.ai/api/auth/oauth2/authorize?state=abc&scope=openid';
+    await openUrl(target, { platform: 'win32', exec: fakeExec(calls) });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].command, 'rundll32.exe');
+    assert.deepEqual(calls[0].args, ['url.dll,FileProtocolHandler', target]);
+    assert.equal(calls[0].options.windowsHide, false);
+  });
+
+  test('uses open on macOS and xdg-open on Linux', async () => {
+    const calls = [];
+    const target = 'https://api.supermemory.ai/authorize';
+    await openUrl(target, { platform: 'darwin', exec: fakeExec(calls) });
+    await openUrl(target, { platform: 'linux', exec: fakeExec(calls) });
+    assert.deepEqual(
+      calls.map((c) => [c.command, c.args]),
+      [
+        ['open', [target]],
+        ['xdg-open', [target]],
+      ],
+    );
+  });
+
+  test('rejects non-http URLs', () => {
+    assert.throws(
+      () => openUrl('file:///etc/passwd', { exec: fakeExec([]) }),
+      /non-http URL/,
+    );
   });
 });
