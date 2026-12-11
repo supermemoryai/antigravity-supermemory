@@ -6,6 +6,7 @@ function git(args, cwd) {
     cwd,
     encoding: 'utf-8',
     stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
   }).trim();
 }
 
